@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rewards – EcoGen</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<div id="topbar" class="topbar"></div><div id="overlay" class="overlay"></div>
+<div class="shell"><aside id="sidebar" class="sidebar"></aside>
+<main class="main" style="max-width:720px;">
+  <div class="page-head"><h1>Rewards & EcoPoints</h1>
+    <p>Earn points for every kg you help recover · redeem at 10+ partner stores</p></div>
+
+  <div id="hero" style="margin-bottom:20px;"></div>
+
+  <!-- How to earn -->
+  <div class="card mb16" style="margin-bottom:16px;">
+    <div class="card-head"><h2>⭐ How to earn EcoPoints</h2></div>
+    <div class="card-body">
+      <div class="grid-2" style="gap:10px;">
+        ${[
+          ["📋","Submit any report","10 pts / kg"],
+          ["🚚","Pickup confirmed","+5 bonus pts"],
+          ["♻️","Report recycled","+20 bonus pts"],
+          ["⚡","Report → Energy","+25 bonus pts"],
+          ["☀️","Report → Solar","+30 bonus pts"],
+          ["🎯","First report ever","+50 welcome pts"],
+        ].map(([i,a,p])=>`
+          <div style="display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--g50);border-radius:10px;border:1px solid var(--g100);">
+            <span style="font-size:22px;">${i}</span>
+            <div style="flex:1;">
+              <div style="font-size:13.5px;font-weight:600;color:var(--gray800);">${a}</div>
+            </div>
+            <span style="font-size:12.5px;font-weight:700;color:var(--g700);background:white;padding:3px 10px;border-radius:99px;border:1.5px solid var(--g200);white-space:nowrap;">${p}</span>
+          </div>`).join("")}
+      </div>
+    </div>
+  </div>
+
+  <!-- All tiers -->
+  <div class="card mb16" style="margin-bottom:16px;">
+    <div class="card-head"><h2>🏆 Tier Progression</h2></div>
+    <div class="card-body" id="tiers-list"></div>
+  </div>
+
+  <!-- Partner stores preview -->
+  <div class="card">
+    <div class="card-head">
+      <h2>🛒 Redeem at Partner Stores</h2>
+      <a href="/stores.html" class="btn btn-primary btn-sm">Browse all stores →</a>
+    </div>
+    <div class="card-body" id="partners-preview"></div>
+  </div>
+</main></div>
+<script src="/app.js"></script>
+<script>
+if(!Auth.check())throw 0;
+buildShell();initSidebar("rewards");
+
+async function load(){
+  try{
+    const [me,partners]=await Promise.all([API.get("/me"),API.get("/partners")]);
+    const pts=me.points||0,tier=getTier(pts),next=getNextTier(pts);
+    const ti=TIERS.indexOf(tier);
+    const pct=next?Math.min(100,Math.round((pts-tier.min)/(next.min-tier.min)*100)):100;
+
+    document.getElementById("hero").innerHTML=`
+      <div class="tier-card" style="background:${tier.grad};">
+        <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+          <div style="flex:1;">
+            <div style="font-size:11px;opacity:.7;font-weight:600;text-transform:uppercase;letter-spacing:.1em;">Your Tier</div>
+            <div style="font-size:34px;font-weight:900;letter-spacing:-.03em;margin:4px 0;">${tier.name}</div>
+            <div style="font-size:44px;font-weight:900;letter-spacing:-.05em;line-height:1;">${fmtPts(pts)}</div>
+            <div style="font-size:13px;opacity:.65;margin-top:3px;">EcoPoints earned</div>
+          </div>
+          <div>
+            <a href="/stores.html" class="btn btn-lg" style="background:rgba(255,255,255,.22);color:white;border:1.5px solid rgba(255,255,255,.35);">
+              🛒 Redeem Points
+            </a>
+          </div>
+        </div>
+        ${next?`<div style="margin-top:20px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-bottom:7px;">
+            <span>${tier.name}</span><span>${next.name} (${fmtPts(next.min)} pts)</span>
+          </div>
+          <div style="height:11px;background:rgba(255,255,255,.18);border-radius:99px;overflow:hidden;">
+            <div style="height:100%;width:${pct}%;background:rgba(255,255,255,.8);border-radius:99px;"></div>
+          </div>
+          <div style="font-size:12px;opacity:.6;margin-top:7px;">${fmtPts(next.min-pts)} pts to unlock ${next.name}</div>
+        </div>`:
+        `<div style="font-size:16px;margin-top:14px;">🎉 You have reached the maximum tier!</div>`}
+      </div>`;
+
+    // Tiers list
+    document.getElementById("tiers-list").innerHTML=TIERS.map((t,i)=>{
+      const active=tier===t,unlocked=pts>=t.min;
+      return `<div style="display:flex;align-items:center;gap:14px;padding:13px;border-radius:12px;margin-bottom:9px;
+        border:1.5px solid ${active?"var(--g500)":unlocked?"var(--g100)":"var(--gray100)"};
+        background:${active?"var(--g50)":unlocked?"white":"#fafafa"};
+        opacity:${unlocked?1:.5};">
+        <div style="width:48px;height:48px;border-radius:14px;background:${t.grad};display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;box-shadow:0 3px 10px rgba(0,0,0,.15);">${t.emoji}</div>
+        <div style="flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span style="font-size:16px;font-weight:800;color:var(--gray900);">${t.name}</span>
+            ${active?`<span style="font-size:10px;font-weight:800;background:var(--g600);color:white;padding:2px 9px;border-radius:99px;letter-spacing:.04em;">CURRENT</span>`:""}
+            ${unlocked&&!active?`<span style="color:var(--g500);font-size:18px;font-weight:700;">✓</span>`:""}
+          </div>
+          <div style="font-size:13px;color:var(--gray500);margin-top:2px;">${fmtPts(t.min)}+ EcoPoints required</div>
+        </div>
+        ${active?`<div style="text-align:right;flex-shrink:0;">
+          <div style="font-size:20px;font-weight:800;color:var(--g900);">${fmtPts(pts)}</div>
+          <div style="font-size:11px;color:var(--gray400);">current pts</div>
+        </div>`:""}
+      </div>`;
+    }).join("");
+
+    // Partners preview (top 3 with best affordable perk)
+    const affordable=partners.filter(p=>pts>=Math.min(...p.perks.map(pk=>pk.points)));
+    const preview=affordable.length>0?affordable.slice(0,3):partners.slice(0,3);
+    document.getElementById("partners-preview").innerHTML=`
+      <p style="font-size:13.5px;color:var(--gray600);margin-bottom:16px;">
+        ${affordable.length>0
+          ?`You can currently redeem at <strong>${affordable.length}</strong> partner ${affordable.length===1?"store":"stores"} with your ${fmtPts(pts)} pts:`
+          :`Earn more points to unlock partner rewards. You need at least 100 pts to start redeeming.`}
+      </p>
+      <div class="grid-3" style="gap:12px;">
+        ${preview.map(p=>{
+          const bestPerk=p.perks.filter(pk=>pts>=pk.points).pop()||p.perks[0];
+          const can=pts>=bestPerk.points;
+          return `<a href="/stores.html" style="text-decoration:none;">
+            <div class="card card-hover" style="padding:14px;">
+              <div style="width:44px;height:44px;border-radius:12px;background:${p.color};
+                display:flex;align-items:center;justify-content:center;
+                font-size:11px;font-weight:900;color:white;margin-bottom:9px;
+                box-shadow:0 3px 10px rgba(0,0,0,.18);">
+                ${p.name.split(" ").slice(0,2).map(w=>w[0]).join("")}
+              </div>
+              <div style="font-size:14px;font-weight:800;color:var(--gray900);">${p.name}</div>
+              <div style="font-size:12px;color:var(--gray400);margin-top:2px;">${p.city}</div>
+              <div style="font-size:12px;margin-top:8px;padding:6px 10px;border-radius:8px;
+                background:${can?"var(--g50)":"var(--gray50)"};color:${can?"var(--g700)":"var(--gray500)"};
+                border:1px solid ${can?"var(--g200)":"var(--gray100)"};">
+                ${can?"✅":"🔒"} ${bestPerk.reward}
+              </div>
+            </div>
+          </a>`;
+        }).join("")}
+      </div>
+      <div style="text-align:center;margin-top:16px;">
+        <a href="/stores.html" class="btn btn-primary">🛒 Browse All Partner Stores →</a>
+      </div>`;
+  }catch(e){Toast.err("Load failed: "+e.message);}
+}
+load();
+</script>
+</body></html>

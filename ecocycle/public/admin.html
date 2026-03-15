@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin Overview – EcoGen</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<div id="topbar" class="topbar"></div><div id="overlay" class="overlay"></div>
+<div class="shell"><aside id="sidebar" class="sidebar"></aside>
+<main class="main">
+  <div class="page-head flex between items-center wrap gap8">
+    <div>
+      <span class="badge b-admin" style="margin-bottom:8px;display:inline-flex;">⚡ ADMIN</span>
+      <h1>Platform Overview</h1><p>Real-time stats across all citizens and trucks</p>
+    </div>
+    <button class="btn btn-secondary btn-sm" onclick="load()">🔄 Refresh</button>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat"><div class="stat-icon">📋</div><div class="stat-val" id="c-tot">–</div><div class="stat-label">Total Reports</div></div>
+    <div class="stat"><div class="stat-icon">⚖️</div><div class="stat-val" id="c-kg">–</div><div class="stat-label">Plastic Collected</div></div>
+    <div class="stat"><div class="stat-icon">🚚</div><div class="stat-val" id="c-pku">–</div><div class="stat-label">Pickups Pending</div></div>
+    <div class="stat"><div class="stat-icon">♻️</div><div class="stat-val" id="c-rec">–</div><div class="stat-label">Recycled</div></div>
+    <div class="stat"><div class="stat-icon">⚡</div><div class="stat-val" id="c-eng">–</div><div class="stat-label">→ Energy</div></div>
+    <div class="stat"><div class="stat-icon">👥</div><div class="stat-val" id="c-usr">–</div><div class="stat-label">Citizens</div></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><h2>📊 Status Breakdown</h2></div><div class="card-body" id="breakdown"></div></div>
+    <div class="card">
+      <div class="card-head"><h2>🚛 Fleet Status</h2>
+        <a href="/map.html" class="btn btn-secondary btn-sm">Live map →</a>
+      </div>
+      <div class="card-body" id="fleet"></div>
+    </div>
+  </div>
+
+  <div class="card mt20" style="margin-top:18px;">
+    <div class="card-head"><h2>Recent Reports</h2>
+      <a href="/admin-reports.html" class="btn btn-secondary btn-sm">View all →</a>
+    </div>
+    <div class="tbl-wrap" id="tbl"><div class="empty" style="padding:32px;"><div class="empty-ico">🔄</div><h3>Loading…</h3></div></div>
+  </div>
+</main></div>
+<script src="/app.js"></script>
+<script>
+if(!Auth.checkAdmin())throw 0;
+buildShell();initSidebar("admin");
+async function load(){
+  try{
+    const [stats,reports]=await Promise.all([API.get("/admin/stats"),API.get("/admin/reports")]);
+    const by=stats.by_status||{};
+    document.getElementById("c-tot").textContent=stats.total_reports;
+    document.getElementById("c-kg").textContent=stats.total_kg+"kg";
+    document.getElementById("c-pku").textContent=stats.pickup_pending;
+    document.getElementById("c-rec").textContent=by.recycled?.count||0;
+    document.getElementById("c-eng").textContent=by.energy?.count||0;
+    document.getElementById("c-usr").textContent=stats.total_users;
+
+    const total=stats.total_reports||1;
+    document.getElementById("breakdown").innerHTML=STATUS.list.map(s=>{
+      const info=by[s]||{count:0,kg:0};const pct=Math.round(info.count/total*100);
+      return `<div style="margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;">
+          <span style="font-weight:600;color:var(--gray700);">${STATUS.label[s]}</span>
+          <span style="color:var(--gray500);">${info.count}${info.kg>0?" · "+info.kg+"kg":""}</span>
+        </div>
+        <div class="prog"><div class="prog-bar" style="width:${pct}%;"></div></div>
+      </div>`;
+    }).join("");
+
+    const TC={idle:"#94a3b8",en_route:"#22c55e",collecting:"#0ea5e9",returning:"#f97316"};
+    document.getElementById("fleet").innerHTML=(stats.trucks||[]).map(t=>{
+      const col=TC[t.status]||"#94a3b8";const pct=t.capacity_kg>0?Math.round(t.load_kg/t.capacity_kg*100):0;
+      const sl={idle:"💤 Idle",en_route:"🚛 En Route",collecting:"♻️ Collecting",returning:"🚚 Returning"};
+      return `<div style="display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--gray50);">
+        <div style="width:10px;height:10px;border-radius:50%;background:${col};flex-shrink:0;"></div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:13.5px;font-weight:600;color:var(--gray900);">${t.name} <span style="font-weight:400;color:var(--gray400);">· ${t.driver_name}</span></div>
+          <div style="font-size:12px;color:var(--gray500);">${sl[t.status]||t.status} · ${t.load_kg}/${t.capacity_kg}kg</div>
+          <div class="prog" style="margin-top:3px;height:4px;"><div class="prog-bar" style="width:${pct}%;background:${col};"></div></div>
+        </div>
+      </div>`;
+    }).join("")||`<div style="color:var(--gray400);font-size:13px;padding:8px 0;">No trucks found</div>`;
+
+    if(!reports.length){document.getElementById("tbl").innerHTML=`<div class="empty" style="padding:32px;"><div class="empty-ico">📦</div><h3>No reports yet</h3></div>`;return;}
+    document.getElementById("tbl").innerHTML=`<table><thead><tr><th>Report</th><th>Citizen</th><th>Type</th><th>Weight</th><th>Status</th><th>Date</th></tr></thead>
+    <tbody>${reports.slice(0,10).map(r=>`<tr>
+      <td class="td-trunc" style="font-weight:600;color:var(--gray900);">${r.title}</td>
+      <td style="color:var(--gray500);">${r.user_name||r.user_email||"—"}</td>
+      <td>${r.plastic_type}</td>
+      <td style="font-weight:600;">${r.quantity}kg</td>
+      <td>${STATUS.badge(r.status)}</td>
+      <td style="color:var(--gray400);white-space:nowrap;">${timeAgo(r.created_at)}</td>
+    </tr>`).join("")}</tbody></table>`;
+  }catch(e){Toast.err("Failed: "+e.message);}
+}
+document.addEventListener("eco:report",load);document.addEventListener("eco:status",load);
+load();
+</script>
+</body></html>

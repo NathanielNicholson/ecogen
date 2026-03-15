@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recycling Centers – EcoGen</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<div id="topbar" class="topbar"></div><div id="overlay" class="overlay"></div>
+<div class="shell"><aside id="sidebar" class="sidebar"></aside>
+<main class="main">
+  <div class="page-head flex between items-center wrap gap8">
+    <div><h1>Recycling Centers</h1><p>Find a drop-off location across Jamaica</p></div>
+    <div class="flex gap8">
+      <input type="text" id="search" class="input" style="max-width:220px;" placeholder="🔍 Search city…" oninput="filter()">
+      <a href="/map.html" class="btn btn-secondary btn-sm">🗺️ View on map</a>
+    </div>
+  </div>
+  <div id="grid" class="grid-3"></div>
+</main></div>
+<script src="/app.js"></script>
+<script>
+buildShell();if(Auth.token())initSidebar("centers");
+let all=[];
+async function load(){
+  try{all=await API.get("/centers");render(all);}
+  catch(e){document.getElementById("grid").innerHTML=`<div class="alert alert-err" style="grid-column:1/-1;">Failed: ${e.message}</div>`;}
+}
+function filter(){
+  const q=document.getElementById("search").value.toLowerCase();
+  render(all.filter(c=>c.name.toLowerCase().includes(q)||c.city.toLowerCase().includes(q)));
+}
+function render(data){
+  const g=document.getElementById("grid");
+  if(!data.length){g.innerHTML=`<div class="empty" style="grid-column:1/-1;"><div class="empty-ico">🔍</div><h3>No centers found</h3></div>`;return;}
+  g.innerHTML=data.map(c=>`
+    <div class="card card-hover">
+      <div style="height:4px;background:linear-gradient(90deg,var(--g400),var(--g600));"></div>
+      <div class="card-body">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px;">
+          <div>
+            <div style="font-size:16px;font-weight:800;color:var(--gray900);">${c.name}</div>
+            <div style="font-size:13px;color:var(--gray500);margin-top:3px;">📍 ${c.address}</div>
+            <div style="font-size:12px;color:var(--g600);font-weight:600;margin-top:2px;">${c.city}</div>
+          </div>
+          <div style="width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--g500),var(--g700));display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;box-shadow:0 3px 10px rgba(22,163,74,.3);">♻️</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px;">
+          ${c.accepted_types.map(t=>`<span style="font-size:11.5px;font-weight:600;padding:3px 9px;background:var(--g50);color:var(--g700);border-radius:99px;border:1px solid var(--g200);">${t}</span>`).join("")}
+        </div>
+        <div style="font-size:13px;color:var(--gray500);display:flex;flex-direction:column;gap:5px;padding-top:10px;border-top:1px solid var(--gray100);">
+          <div>🕐 ${c.hours}</div>
+          ${c.phone?`<div>📞 <a href="tel:${c.phone}" style="color:var(--g700);font-weight:600;">${c.phone}</a></div>`:""}
+        </div>
+        <a href="/map.html" class="btn btn-ghost btn-sm w-full" style="margin-top:12px;justify-content:center;">🗺️ View on Live Map</a>
+      </div>
+    </div>`).join("");
+}
+load();
+</script>
+</body></html>

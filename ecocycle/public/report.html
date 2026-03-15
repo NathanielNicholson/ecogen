@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Report Waste – EcoGen</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+<link rel="stylesheet" href="/style.css">
+<style>
+#pick-map{width:100%;height:260px;border-radius:var(--rad);
+  border:1.5px solid var(--gray200);overflow:hidden;cursor:crosshair;transition:border-color .2s;}
+#pick-map:hover{border-color:var(--g400);}
+.leaflet-popup-content-wrapper{border-radius:10px!important;padding:0!important;}
+.leaflet-popup-content{margin:0!important;}
+.leaflet-popup-tip{display:none!important;}
+.coords-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;}
+.coords-hint{font-size:12.5px;color:var(--g600);font-weight:600;margin-top:6px;
+  display:flex;align-items:center;gap:5px;padding:8px 12px;
+  background:var(--g50);border-radius:8px;border:1px solid var(--g100);}
+</style>
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<div id="overlay" class="overlay"></div>
+
+<div class="shell">
+  <aside id="sidebar" class="sidebar"></aside>
+  <main class="main" style="max-width:700px;">
+
+    <div class="page-head">
+      <h1>Report Plastic Waste</h1>
+      <p>Pin your location · earn <span id="pts-preview" style="color:var(--g600);font-weight:700;">EcoPoints</span></p>
+    </div>
+
+    <!-- Auth warning (shown if token missing) -->
+    <div id="auth-warn" class="alert alert-err hidden">
+      🔒 You are not signed in. <a href="/login.html">Sign in here</a> to submit a report.
+    </div>
+
+    <div id="ok-msg"  class="alert alert-ok  hidden"></div>
+    <div id="err-msg" class="alert alert-err hidden"></div>
+
+    <!-- Details -->
+    <div class="card mb16" style="margin-bottom:14px;">
+      <div class="card-head"><h2>📋 Details</h2></div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="label">Title <span class="req">*</span></label>
+          <input id="f-title" class="input" placeholder="e.g. Plastic bottles near the park" required>
+        </div>
+        <div class="form-group">
+          <label class="label">Description</label>
+          <textarea id="f-desc" class="input" rows="2" style="resize:vertical;" placeholder="Extra details…"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- Plastic info -->
+    <div class="card mb16" style="margin-bottom:14px;">
+      <div class="card-head"><h2>🧴 Plastic Info</h2></div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="label">Plastic type <span class="req">*</span></label>
+            <select id="f-ptype" class="input">
+              <option value="PET">PET #1 – Bottles</option>
+              <option value="HDPE">HDPE #2 – Jugs</option>
+              <option value="PVC">PVC #3 – Pipes</option>
+              <option value="LDPE">LDPE #4 – Bags</option>
+              <option value="PP">PP #5 – Caps</option>
+              <option value="PS">PS #6 – Foam</option>
+              <option value="Other">Other / Mixed</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="label">Weight (kg) <span class="req">*</span></label>
+            <input id="f-qty" type="number" min="0.1" step="0.1" class="input" placeholder="e.g. 2.5">
+            <div class="hint" id="pts-hint"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Location with map picker -->
+    <div class="card mb16" style="margin-bottom:14px;">
+      <div class="card-head">
+        <h2>📍 Pickup Location</h2>
+        <span style="font-size:12px;color:var(--g600);font-weight:500;">Click map to set pin</span>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label class="label">Address or landmark <span class="req">*</span></label>
+          <input id="f-addr" class="input" placeholder="Street address or nearby landmark">
+        </div>
+
+        <!-- Leaflet mini map -->
+        <div id="pick-map"></div>
+
+        <div class="coords-hint" id="coords-hint">
+          <span>📌</span>
+          <span id="coords-text">Click anywhere on the map to drop your pickup pin</span>
+        </div>
+
+        <div class="coords-row" style="margin-top:8px;">
+          <div>
+            <label class="label" style="font-size:11px;margin-bottom:3px;">Latitude</label>
+            <input id="lat-display" class="input" style="font-size:12px;font-family:monospace;" placeholder="Click map" readonly>
+          </div>
+          <div>
+            <label class="label" style="font-size:11px;margin-bottom:3px;">Longitude</label>
+            <input id="lng-display" class="input" style="font-size:12px;font-family:monospace;" placeholder="Click map" readonly>
+          </div>
+        </div>
+
+        <!-- Pickup toggle -->
+        <div class="toggle-row" id="pickup-row" style="margin-top:16px;">
+          <div class="toggle on" id="pickup-tog"><div class="toggle-knob"></div></div>
+          <div>
+            <div style="font-size:14px;font-weight:600;color:var(--gray700);">Request free pickup</div>
+            <div class="hint" style="margin:0;">A truck will be dispatched to your pinned location</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Photo -->
+    <div class="card mb16" style="margin-bottom:14px;">
+      <div class="card-head"><h2>📷 Photo (optional)</h2></div>
+      <div class="card-body">
+        <div id="drop" class="photo-drop">
+          <input type="file" id="photo-file" accept="image/*" onchange="previewPhoto(this)">
+          <div id="drop-ph">
+            <div style="font-size:32px;margin-bottom:8px;">📸</div>
+            <div style="font-weight:600;color:var(--g600);">Click to upload photo</div>
+            <div style="font-size:12px;color:var(--gray400);margin-top:4px;">JPG, PNG up to 10MB</div>
+          </div>
+        </div>
+        <div id="photo-prev" class="photo-prev hidden">
+          <img id="prev-img" src="" alt="Preview">
+          <button type="button" class="photo-rm" onclick="clearPhoto()">×</button>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-primary btn-full" id="sub-btn" onclick="submitReport()">
+      📤 Submit Report
+    </button>
+
+  </main>
+</div>
+
+<!-- Leaflet -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="/app.js"></script>
+<script>
+// ── Auth check ────────────────────────────────────────────────────────────
+// Do this FIRST before anything else
+const _token = Auth.token();
+if (!_token) {
+  document.getElementById("auth-warn").classList.remove("hidden");
+  document.getElementById("sub-btn").disabled = true;
+}
+
+buildShell();
+initSidebar("report");
+
+// ── State ─────────────────────────────────────────────────────────────────
+let pinLat    = 17.9712;
+let pinLng    = -76.7936;
+let pinSet    = false;    // true once user has clicked the map
+let pickupOn  = true;
+
+// ── URL params (coming from map page click) ───────────────────────────────
+const urlP   = new URLSearchParams(window.location.search);
+const initLat = parseFloat(urlP.get("lat")) || 17.9712;
+const initLng = parseFloat(urlP.get("lng")) || -76.7936;
+if (urlP.get("lat")) {
+  pinLat = initLat;
+  pinLng = initLng;
+  pinSet = true;
+}
+
+// ── Points preview ────────────────────────────────────────────────────────
+document.getElementById("f-qty").addEventListener("input", function () {
+  const kg  = parseFloat(this.value) || 0;
+  const pts = Math.round(kg * 10);
+  document.getElementById("pts-hint").textContent       = pts > 0 ? `≈ ${pts} EcoPoints` : "";
+  document.getElementById("pts-preview").textContent    = pts > 0 ? `${pts} EcoPoints` : "EcoPoints";
+});
+
+// ── Pickup toggle ─────────────────────────────────────────────────────────
+document.getElementById("pickup-row").addEventListener("click", () => {
+  pickupOn = !pickupOn;
+  document.getElementById("pickup-tog").className = "toggle" + (pickupOn ? " on" : "");
+});
+
+// ── Photo preview ─────────────────────────────────────────────────────────
+function previewPhoto(inp) {
+  const f = inp.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = e => {
+    document.getElementById("prev-img").src = e.target.result;
+    document.getElementById("drop-ph").classList.add("hidden");
+    document.getElementById("photo-prev").classList.remove("hidden");
+  };
+  r.readAsDataURL(f);
+}
+function clearPhoto() {
+  document.getElementById("photo-file").value = "";
+  document.getElementById("photo-prev").classList.add("hidden");
+  document.getElementById("drop-ph").classList.remove("hidden");
+}
+
+// ── Map pin ───────────────────────────────────────────────────────────────
+const pickMap = L.map("pick-map", {
+  center: [initLat, initLng],
+  zoom:    urlP.get("lat") ? 14 : 11,
+  zoomControl: true,
+  attributionControl: false,
+});
+
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19
+}).addTo(pickMap);
+
+let pinMarker = null;
+
+function setPin(lat, lng) {
+  pinLat = lat;
+  pinLng = lng;
+  pinSet = true;
+
+  if (pinMarker) pickMap.removeLayer(pinMarker);
+  pinMarker = L.marker([lat, lng], {
+    icon: L.divIcon({
+      className: "",
+      iconSize: [38, 46], iconAnchor: [19, 46],
+      html: `<div style="text-align:center;">
+        <div style="width:38px;height:38px;border-radius:50%;background:var(--g600);
+          border:3px solid white;display:flex;align-items:center;justify-content:center;
+          font-size:18px;box-shadow:0 4px 14px rgba(22,163,74,.45);">📦</div>
+        <div style="width:2px;height:8px;background:var(--g600);margin:0 auto;"></div>
+      </div>`,
+    }),
+    draggable: true,
+  }).addTo(pickMap);
+
+  pinMarker.on("dragend", e => {
+    const pos = e.target.getLatLng();
+    setPin(pos.lat, pos.lng);
+  });
+
+  document.getElementById("lat-display").value  = lat.toFixed(6);
+  document.getElementById("lng-display").value  = lng.toFixed(6);
+  document.getElementById("coords-text").textContent =
+    `📌 Pinned at ${lat.toFixed(5)}, ${lng.toFixed(5)} — drag to adjust`;
+  document.getElementById("coords-hint").style.color = "var(--g700)";
+}
+
+// Set initial pin if coming from map
+if (pinSet) setPin(initLat, initLng);
+
+// Click anywhere to place pin
+pickMap.on("click", e => setPin(e.latlng.lat, e.latlng.lng));
+
+// ── Submit ────────────────────────────────────────────────────────────────
+async function submitReport() {
+  const token = Auth.token();
+
+  // Auth check
+  if (!token) {
+    showErr("You are not signed in. Please sign in first.");
+    return;
+  }
+
+  // Validate fields
+  const title    = document.getElementById("f-title").value.trim();
+  const desc     = document.getElementById("f-desc").value.trim();
+  const ptype    = document.getElementById("f-ptype").value;
+  const qty      = document.getElementById("f-qty").value;
+  const addr     = document.getElementById("f-addr").value.trim();
+  const photoFile = document.getElementById("photo-file").files[0];
+
+  if (!title)  { showErr("Please enter a title for your report."); return; }
+  if (!addr)   { showErr("Please enter an address or landmark."); return; }
+
+  const kg = parseFloat(qty);
+  if (!qty || isNaN(kg) || kg <= 0) { showErr("Please enter a valid weight in kg."); return; }
+
+  if (!pinSet) {
+    showErr("Please click the map above to set a pickup location.");
+    document.getElementById("pick-map").scrollIntoView({ behavior: "smooth" });
+    return;
+  }
+
+  const btn = document.getElementById("sub-btn");
+  const ok  = document.getElementById("ok-msg");
+  const err = document.getElementById("err-msg");
+  ok.classList.add("hidden");
+  err.classList.add("hidden");
+  btn.innerHTML = '<span class="spin"></span> Submitting…';
+  btn.disabled  = true;
+
+  try {
+    // Build FormData manually — do NOT use a <form> element
+    // This ensures the Authorization header is always sent correctly
+    const fd = new FormData();
+    fd.append("title",            title);
+    fd.append("description",      desc);
+    fd.append("plastic_type",     ptype);
+    fd.append("quantity",         kg.toString());
+    fd.append("address",          addr);
+    fd.append("lat",              pinLat.toString());
+    fd.append("lng",              pinLng.toString());
+    fd.append("pickup_requested", pickupOn ? "true" : "false");
+    if (photoFile) fd.append("photo", photoFile);
+
+    // Call server with explicit Bearer token in header
+    const res = await fetch("/report", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${token}`,
+        // NOTE: Do NOT set Content-Type — browser sets it with the boundary automatically
+      },
+      body: fd,
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `Server error ${res.status}`);
+
+    const pts = data.points_awarded || 0;
+    ok.innerHTML = `✅ Report submitted! You earned <strong>+${pts} EcoPoints</strong>. ${pickupOn ? "A truck will be dispatched to your location 🚛" : ""}`;
+    ok.classList.remove("hidden");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    // Reset form
+    document.getElementById("f-title").value = "";
+    document.getElementById("f-desc").value  = "";
+    document.getElementById("f-qty").value   = "";
+    document.getElementById("f-addr").value  = "";
+    document.getElementById("pts-hint").textContent = "";
+    document.getElementById("pts-preview").textContent = "EcoPoints";
+    clearPhoto();
+    pinSet = false;
+    if (pinMarker) { pickMap.removeLayer(pinMarker); pinMarker = null; }
+    document.getElementById("lat-display").value = "";
+    document.getElementById("lng-display").value = "";
+    document.getElementById("coords-text").textContent = "Click anywhere on the map to drop your pickup pin";
+
+    // Update stored points
+    const stored = Auth.user();
+    if (stored) {
+      stored.points = (stored.points || 0) + pts;
+      Auth.save(token, stored);
+      const ptEl = document.getElementById("user-pt");
+      if (ptEl) ptEl.textContent = `${fmtPts(stored.points)} pts`;
+    }
+
+    Toast.ok(`+${pts} EcoPoints earned!${pickupOn ? " Truck dispatched 🚛" : ""}`);
+
+  } catch (e) {
+    showErr(e.message);
+    Toast.err(e.message);
+  } finally {
+    btn.innerHTML = "📤 Submit Report";
+    btn.disabled  = false;
+  }
+}
+
+function showErr(msg) {
+  const err = document.getElementById("err-msg");
+  err.textContent = "❌ " + msg;
+  err.classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>All Reports – EcoGen Admin</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<div id="topbar" class="topbar"></div><div id="overlay" class="overlay"></div>
+<div class="shell"><aside id="sidebar" class="sidebar"></aside>
+<main class="main">
+  <div class="page-head">
+    <span class="badge b-admin" style="margin-bottom:8px;display:inline-flex;">⚡ ADMIN</span>
+    <h1>All Reports</h1><p id="count">Loading…</p>
+  </div>
+  <div class="cat-pills" id="filters">
+    <button class="cat-pill active" data-s="">All</button>
+    <button class="cat-pill" data-s="pending">⏳ Pending</button>
+    <button class="cat-pill" data-s="scheduled">📅 Scheduled</button>
+    <button class="cat-pill" data-s="collected">✅ Collected</button>
+    <button class="cat-pill" data-s="processing">⚙️ Processing</button>
+    <button class="cat-pill" data-s="recycled">♻️ Recycled</button>
+    <button class="cat-pill" data-s="energy">⚡ Energy</button>
+    <button class="cat-pill" data-s="solar">☀️ Solar</button>
+  </div>
+  <div id="list"></div>
+</main></div>
+<script src="/app.js"></script>
+<script>
+if(!Auth.checkAdmin())throw 0;
+buildShell();initSidebar("admin-reports");
+let cur="";
+const SA={pending:"background:#fffbeb;color:#92400e;border:1.5px solid #fde68a;",scheduled:"background:#eff6ff;color:#1d4ed8;border:1.5px solid #bfdbfe;",collected:"background:#f1f5f9;color:#334155;border:1.5px solid #e2e8f0;",processing:"background:#fff7ed;color:#9a3412;border:1.5px solid #fed7aa;",recycled:"background:#f0fdf4;color:#166534;border:1.5px solid #bbf7d0;",energy:"background:#fefce8;color:#78350f;border:1.5px solid #fde047;",solar:"background:#fff7ed;color:#c2410c;border:1.5px solid #fb923c;"};
+async function load(){
+  try{
+    const reports=await API.get(cur?`/admin/reports?status=${cur}`:"/admin/reports");
+    document.getElementById("count").textContent=`${reports.length} report${reports.length!==1?"s":""}`;
+    const el=document.getElementById("list");
+    if(!reports.length){el.innerHTML=`<div class="empty"><div class="empty-ico">📦</div><h3>No reports${cur?' with this status':' yet'}</h3></div>`;return;}
+    el.innerHTML=reports.map(r=>`<div class="card" style="margin-bottom:13px;"><div class="card-body">
+      <div style="display:flex;gap:13px;align-items:flex-start;">
+        ${r.photo_path?`<img src="${r.photo_path}" style="width:62px;height:62px;border-radius:11px;object-fit:cover;flex-shrink:0;">`:`<div style="width:62px;height:62px;border-radius:11px;background:var(--g50);display:flex;align-items:center;justify-content:center;font-size:26px;flex-shrink:0;border:1px solid var(--g200);">📦</div>`}
+        <div style="flex:1;min-width:0;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px;">
+            <div style="font-size:15px;font-weight:700;color:var(--gray900);">${r.title}</div>
+            <div id="badge-${r.id}">${STATUS.badge(r.status)}</div>
+          </div>
+          <div style="font-size:13px;color:var(--gray500);">👤 ${r.user_name||r.user_email||"?"} · ${r.plastic_type} · <strong>${r.quantity}kg</strong>${r.pickup_requested?" · 🚚":""}</div>
+          <div style="font-size:12px;color:var(--gray400);margin-top:2px;">📍 ${r.address} · ${fmtDate(r.created_at)}</div>
+        </div>
+      </div>
+      <div style="margin-top:13px;padding-top:13px;border-top:1px solid var(--gray50);">
+        <div style="font-size:10.5px;font-weight:700;color:var(--gray400);text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px;">Update Status</div>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+          <div style="display:flex;flex-wrap:wrap;gap:5px;flex:1;">
+            ${STATUS.list.map(s=>`<button onclick="sel(${r.id},'${s}')" id="sb-${r.id}-${s}" class="btn btn-sm" style="${r.status===s?SA[s]||'':'background:white;color:var(--gray500);border:1.5px solid var(--gray200);'}">${STATUS.label[s]||s}</button>`).join("")}
+          </div>
+          <button onclick="save(${r.id})" id="sv-${r.id}" class="btn btn-primary btn-sm" data-cur="${r.status}" data-sel="${r.status}" style="flex-shrink:0;">Save</button>
+        </div>
+        <div id="msg-${r.id}" style="font-size:12px;margin-top:5px;display:none;"></div>
+      </div>
+    </div></div>`).join("");
+  }catch(e){Toast.err("Failed: "+e.message);}
+}
+function sel(id,s){
+  STATUS.list.forEach(x=>{const b=document.getElementById(`sb-${id}-${x}`);if(b)b.style.cssText="background:white;color:var(--gray500);border:1.5px solid var(--gray200);";});
+  const a=document.getElementById(`sb-${id}-${s}`);if(a)a.style.cssText=SA[s]||"";
+  const sv=document.getElementById(`sv-${id}`);if(sv)sv.dataset.sel=s;
+}
+async function save(id){
+  const sv=document.getElementById(`sv-${id}`),s=sv.dataset.sel;
+  if(s===sv.dataset.cur)return;
+  sv.innerHTML='<span class="spin"></span>';sv.disabled=true;
+  try{
+    await API.patch(`/admin/reports/${id}/status`,{status:s});
+    document.getElementById(`badge-${id}`).innerHTML=STATUS.badge(s);sv.dataset.cur=s;
+    const m=document.getElementById(`msg-${id}`);m.textContent=`✅ Updated to "${STATUS.label[s]}"`;m.style.cssText="display:block;color:var(--g600);font-size:12px;";setTimeout(()=>m.style.display="none",3000);
+    Toast.ok(`Report #${id} → ${STATUS.label[s]}`);
+  }catch(e){Toast.err("Failed: "+e.message);}
+  finally{sv.innerHTML="Save";sv.disabled=false;}
+}
+document.querySelectorAll(".cat-pill").forEach(b=>b.addEventListener("click",()=>{
+  cur=b.dataset.s;document.querySelectorAll(".cat-pill").forEach(x=>x.classList.remove("active"));b.classList.add("active");load();
+}));
+document.addEventListener("eco:report",load);document.addEventListener("eco:status",load);
+load();
+</script>
+</body></html>

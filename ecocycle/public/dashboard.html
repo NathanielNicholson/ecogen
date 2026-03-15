@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard – EcoGen</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<div id="topbar" class="topbar"></div><div id="overlay" class="overlay"></div>
+<div class="shell"><aside id="sidebar" class="sidebar"></aside>
+<main class="main">
+
+  <!-- Welcome banner -->
+  <div class="highlight-banner" id="welcome-banner">
+    <div>
+      <div style="font-size:12px;opacity:.6;font-weight:600;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;">Welcome back</div>
+      <h2 id="greeting">Dashboard</h2>
+      <p id="tier-line">Loading your impact…</p>
+    </div>
+    <div class="hb-right">
+      <div class="hb-pts" id="hb-pts">—</div>
+      <div class="hb-pts-label">EcoPoints</div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:flex-end;">
+        <a href="/report.html" class="btn btn-sm" style="background:rgba(255,255,255,.2);color:white;border:1px solid rgba(255,255,255,.3);">+ Report Waste</a>
+        <a href="/stores.html" class="btn btn-sm" style="background:rgba(255,255,255,.15);color:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.2);">🛒 Redeem</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats row -->
+  <div class="stat-grid" id="stats">
+    <div class="stat"><div class="stat-icon">📋</div><div class="stat-val" id="s-total">–</div><div class="stat-label">Total Reports</div></div>
+    <div class="stat"><div class="stat-icon">♻️</div><div class="stat-val" id="s-rec">–</div><div class="stat-label">Recycled</div></div>
+    <div class="stat"><div class="stat-icon">⚡</div><div class="stat-val" id="s-eng">–</div><div class="stat-label">→ Energy</div></div>
+    <div class="stat"><div class="stat-icon">⚖️</div><div class="stat-val" id="s-kg">–</div><div class="stat-label">kg Reported</div></div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="grid-4 mb20" style="margin-bottom:20px;">
+    <a href="/report.html" style="text-decoration:none;">
+      <div class="card card-hover" style="padding:16px;text-align:center;cursor:pointer;">
+        <div style="font-size:30px;margin-bottom:8px;">📋</div>
+        <div style="font-size:13px;font-weight:700;color:var(--gray900);">Report Waste</div>
+        <div style="font-size:11px;color:var(--gray400);margin-top:3px;">Earn 10 pts/kg</div>
+      </div>
+    </a>
+    <a href="/map.html" style="text-decoration:none;">
+      <div class="card card-hover" style="padding:16px;text-align:center;cursor:pointer;">
+        <div style="font-size:30px;margin-bottom:8px;">🗺️</div>
+        <div style="font-size:13px;font-weight:700;color:var(--gray900);">Live Map</div>
+        <div style="font-size:11px;color:var(--gray400);margin-top:3px;">Track trucks</div>
+      </div>
+    </a>
+    <a href="/stores.html" style="text-decoration:none;">
+      <div class="card card-hover" style="padding:16px;text-align:center;cursor:pointer;">
+        <div style="font-size:30px;margin-bottom:8px;">🛒</div>
+        <div style="font-size:13px;font-weight:700;color:var(--gray900);">Redeem Points</div>
+        <div style="font-size:11px;color:var(--gray400);margin-top:3px;">10 partner stores</div>
+      </div>
+    </a>
+    <a href="/centers.html" style="text-decoration:none;">
+      <div class="card card-hover" style="padding:16px;text-align:center;cursor:pointer;">
+        <div style="font-size:30px;margin-bottom:8px;">🏭</div>
+        <div style="font-size:13px;font-weight:700;color:var(--gray900);">Find Centers</div>
+        <div style="font-size:11px;color:var(--gray400);margin-top:3px;">5 locations</div>
+      </div>
+    </a>
+  </div>
+
+  <div class="grid-2">
+    <!-- Recent reports -->
+    <div class="card">
+      <div class="card-head"><h2>Recent Reports</h2>
+        <a href="/track.html" style="font-size:12.5px;color:var(--g600);font-weight:600;">View all →</a>
+      </div>
+      <div id="recent"></div>
+    </div>
+    <!-- Live feed + map cta -->
+    <div class="flex" style="flex-direction:column;gap:14px;">
+      <div class="card" style="flex:1;">
+        <div class="card-head">
+          <h2>🟢 Live Feed</h2>
+          <span id="ws-dot" class="badge b-pending" style="font-size:11px;">Connecting…</span>
+        </div>
+        <ul id="live-feed"></ul>
+      </div>
+      <!-- Map CTA card -->
+      <div style="background:linear-gradient(135deg,#0f4c35,#065f46);border-radius:var(--rad);padding:18px;color:white;display:flex;align-items:center;gap:14px;">
+        <div style="font-size:40px;">🗺️</div>
+        <div style="flex:1;">
+          <div style="font-size:15px;font-weight:700;margin-bottom:3px;">Trucks are on the move</div>
+          <div style="font-size:12px;opacity:.65;margin-bottom:10px;">Watch live collection trucks drive to your pickup</div>
+          <a href="/map.html" class="btn btn-sm" style="background:rgba(255,255,255,.2);color:white;border:1px solid rgba(255,255,255,.3);">Open Live Map →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tier progress -->
+  <div id="tier-wrap" class="mt20"></div>
+
+  <!-- Partner stores teaser -->
+  <div class="mt20">
+    <div class="card-head" style="padding:0 0 12px;border:none;">
+      <h2 style="font-size:17px;">🛒 Redeem at Partner Stores</h2>
+      <a href="/stores.html" style="font-size:12.5px;color:var(--g600);font-weight:600;">All stores →</a>
+    </div>
+    <div id="partners-row" class="grid-4"></div>
+  </div>
+
+</main></div>
+<script src="/app.js"></script>
+<script>
+if(!Auth.check())throw 0;
+buildShell();initSidebar("dashboard");
+const u=Auth.user();
+
+async function load(){
+  try{
+    const [reports,me,partners]=await Promise.all([API.get("/reports"),API.get("/me"),API.get("/partners")]);
+    const pts=me.points||0;
+    const tier=getTier(pts);
+    const next=getNextTier(pts);
+
+    // Banner
+    document.getElementById("greeting").textContent=`Hey ${(me.name||"Citizen").split(" ")[0]} 👋`;
+    document.getElementById("hb-pts").textContent=fmtPts(pts);
+    document.getElementById("tier-line").textContent=`${tier.name} · ${next?(next.min-pts).toLocaleString()+" pts to "+next.name:"Max tier!"}`;
+
+    // Stats
+    const kg=reports.reduce((s,r)=>s+(r.quantity||0),0);
+    document.getElementById("s-total").textContent=reports.length;
+    document.getElementById("s-rec").textContent=reports.filter(r=>r.status==="recycled").length;
+    document.getElementById("s-eng").textContent=reports.filter(r=>r.status==="energy").length;
+    document.getElementById("s-kg").textContent=kg.toFixed(1)+"kg";
+
+    // Recent reports
+    const rc=document.getElementById("recent");
+    if(!reports.length){
+      rc.innerHTML=`<div class="empty" style="padding:32px;">
+        <div class="empty-ico" style="font-size:36px;">📦</div>
+        <h3 style="font-size:15px;">No reports yet</h3>
+        <p style="font-size:13px;">Submit your first waste report to start earning</p>
+        <a href="/report.html" class="btn btn-primary btn-sm">Report waste now</a>
+      </div>`;
+    } else {
+      rc.innerHTML=reports.slice(0,5).map(r=>`
+        <div style="display:flex;align-items:center;gap:12px;padding:11px 18px;border-bottom:1px solid var(--gray50);">
+          ${r.photo_path
+            ?`<img src="${r.photo_path}" style="width:42px;height:42px;border-radius:9px;object-fit:cover;flex-shrink:0;">`
+            :`<div style="width:42px;height:42px;border-radius:9px;background:var(--g50);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;border:1px solid var(--g200);">📦</div>`}
+          <div style="flex:1;min-width:0;">
+            <div style="font-weight:600;font-size:13.5px;color:var(--gray900);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${r.title}</div>
+            <div style="font-size:12px;color:var(--gray400);margin-top:1px;">${r.plastic_type} · ${r.quantity}kg · ${timeAgo(r.created_at)}</div>
+          </div>
+          ${STATUS.badge(r.status)}
+        </div>`).join("")+
+        `<div style="padding:10px 18px;">
+          <a href="/track.html" style="font-size:13px;color:var(--g600);font-weight:600;">View all ${reports.length} reports →</a>
+        </div>`;
+    }
+
+    // Tier card
+    const ti=TIERS.indexOf(tier);
+    const pct=next?Math.min(100,Math.round((pts-tier.min)/(next.min-tier.min)*100)):100;
+    document.getElementById("tier-wrap").innerHTML=`
+      <div class="tier-card" style="background:${tier.grad};">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:11px;opacity:.7;font-weight:600;text-transform:uppercase;letter-spacing:.1em;">Your Tier</div>
+            <div style="font-size:32px;font-weight:800;margin:4px 0;letter-spacing:-.02em;">${tier.name}</div>
+            <div style="font-size:36px;font-weight:900;letter-spacing:-.04em;line-height:1;">${fmtPts(pts)}</div>
+            <div style="font-size:13px;opacity:.65;margin-top:2px;">EcoPoints total</div>
+          </div>
+          <div style="text-align:right;">
+            <a href="/stores.html" class="btn btn-sm" style="background:rgba(255,255,255,.2);color:white;border:1px solid rgba(255,255,255,.3);margin-bottom:8px;display:inline-flex;">🛒 Redeem</a>
+            <div style="font-size:12px;opacity:.6;">Points never expire</div>
+          </div>
+        </div>
+        ${next?`<div style="margin-top:18px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-bottom:6px;">
+            <span>${tier.name}</span><span>${next.name} — ${fmtPts(next.min)} pts needed</span>
+          </div>
+          <div style="height:9px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;">
+            <div style="height:100%;width:${pct}%;background:rgba(255,255,255,.75);border-radius:99px;transition:width 1.2s;"></div>
+          </div>
+          <div style="font-size:12px;opacity:.6;margin-top:6px;">${fmtPts(next.min-pts)} more pts to unlock ${next.name}</div>
+        </div>`:
+        `<div style="margin-top:14px;font-size:15px;">🎉 Maximum tier achieved!</div>`}
+      </div>`;
+
+    // Partners teaser (first 4)
+    const CAT_ICONS={supermarket:"🛒",pharmacy:"💊",hardware:"🔧",dining:"🍽️",fuel:"⛽",solar:"☀️"};
+    document.getElementById("partners-row").innerHTML=partners.slice(0,4).map(p=>`
+      <a href="/stores.html" style="text-decoration:none;">
+        <div class="card card-hover" style="padding:14px;text-align:center;">
+          <div style="width:48px;height:48px;border-radius:12px;background:${p.color};
+            display:flex;align-items:center;justify-content:center;
+            font-size:11px;font-weight:900;color:white;margin:0 auto 9px;
+            box-shadow:0 3px 10px rgba(0,0,0,.2);">
+            ${p.name.split(" ").slice(0,2).map(w=>w[0]).join("")}
+          </div>
+          <div style="font-size:13px;font-weight:700;color:var(--gray900);line-height:1.2;">${p.name}</div>
+          <div style="font-size:11px;color:var(--gray400);margin-top:3px;">${CAT_ICONS[p.category]||"🏪"} ${p.city}</div>
+          <div style="font-size:11px;color:var(--g600);font-weight:600;margin-top:5px;">from ${fmtPts(Math.min(...p.perks.map(pk=>pk.points)))} pts</div>
+        </div>
+      </a>`).join("");
+
+    Auth.save(Auth.token(),{...Auth.user(),...me});
+  }catch(e){Toast.err("Load failed: "+e.message);}
+}
+
+LiveFeed.start("live-feed");
+const dot=document.getElementById("ws-dot");
+setInterval(()=>{
+  if(LiveFeed.ws?.readyState===1){dot.textContent="🟢 Live";dot.className="badge b-recycled";}
+  else{dot.textContent="Reconnecting…";dot.className="badge b-pending";}
+},1000);
+document.addEventListener("eco:report",load);
+document.addEventListener("eco:status",load);
+load();
+</script>
+</body></html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redeem Points – EcoGen</title>
+<link rel="stylesheet" href="/style.css">
+<style>
+.partner-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;}
+
+.partner-card{background:white;border-radius:16px;border:1px solid var(--border);
+  box-shadow:var(--shadow);overflow:hidden;transition:transform .22s,box-shadow .22s;
+  display:flex;flex-direction:column;}
+.partner-card:hover{transform:translateY(-5px);box-shadow:0 12px 40px rgba(0,0,0,.12);}
+
+.pc-top{padding:18px 18px 14px;display:flex;align-items:flex-start;gap:14px;}
+.pc-logo{width:64px;height:64px;border-radius:14px;display:flex;align-items:center;
+  justify-content:center;font-size:13px;font-weight:900;color:white;flex-shrink:0;
+  box-shadow:0 4px 14px rgba(0,0,0,.22);letter-spacing:-.02em;text-align:center;line-height:1.2;}
+.pc-info{flex:1;min-width:0;}
+.pc-name{font-size:17px;font-weight:800;color:var(--gray900);letter-spacing:-.02em;}
+.pc-tag{font-size:12.5px;color:var(--gray500);margin-top:2px;line-height:1.4;}
+.pc-cat{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-top:6px;}
+.pc-addr{display:flex;align-items:flex-start;gap:6px;padding:0 18px 12px;
+  font-size:12.5px;color:var(--gray500);line-height:1.4;}
+.pc-divider{height:1px;background:var(--gray100);margin:0 18px;}
+.pc-perks{padding:14px 18px;flex:1;display:flex;flex-direction:column;gap:7px;}
+.pc-perk-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--gray400);margin-bottom:2px;}
+.perk-item{display:flex;align-items:center;justify-content:space-between;
+  padding:9px 12px;background:var(--gray50);border-radius:9px;
+  border:1px solid var(--gray100);gap:10px;transition:background .15s;}
+.perk-item:hover{background:var(--g50);border-color:var(--g100);}
+.perk-pts{font-size:12px;font-weight:700;color:var(--g700);white-space:nowrap;
+  background:white;padding:3px 9px;border-radius:99px;border:1.5px solid var(--g200);}
+.perk-text{font-size:13px;color:var(--gray700);flex:1;line-height:1.3;}
+.pc-foot{padding:12px 18px 16px;display:flex;gap:8px;}
+.pc-locs{padding:0 18px 10px;display:flex;flex-wrap:wrap;gap:5px;}
+.loc-chip{font-size:11px;padding:3px 8px;background:var(--b50);color:var(--b600);
+  border-radius:99px;border:1px solid var(--b100);font-weight:500;}
+.pc-hours{padding:0 18px 12px;font-size:12px;color:var(--gray400);display:flex;align-items:center;gap:5px;}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;
+  display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);}
+.modal{background:white;border-radius:20px;max-width:480px;width:100%;
+  box-shadow:0 24px 60px rgba(0,0,0,.25);overflow:hidden;animation:modalIn .25s ease-out;}
+@keyframes modalIn{from{opacity:0;transform:scale(.94)translateY(12px);}to{opacity:1;transform:scale(1)translateY(0);}}
+.modal-head{padding:20px 24px 16px;border-bottom:1px solid var(--gray100);
+  display:flex;align-items:flex-start;justify-content:space-between;gap:12px;}
+.modal-head h3{font-size:18px;font-weight:800;color:var(--gray900);letter-spacing:-.02em;}
+.modal-close{background:var(--gray100);border:none;cursor:pointer;width:28px;height:28px;
+  border-radius:50%;font-size:16px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;color:var(--gray600);transition:background .15s;}
+.modal-close:hover{background:var(--gray200);}
+.modal-body{padding:20px 24px;}
+.modal-foot{padding:14px 24px 20px;display:flex;gap:10px;}
+
+/* Balance banner */
+.pts-banner{
+  background:linear-gradient(135deg,#052e16,#065f46);
+  border-radius:14px;padding:18px 22px;color:white;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:22px;flex-wrap:wrap;gap:12px;
+}
+.pts-banner .pb-pts{font-size:38px;font-weight:900;letter-spacing:-.04em;line-height:1;}
+.pts-banner .pb-label{font-size:12px;opacity:.6;margin-top:2px;}
+.pts-banner .pb-tier{font-size:14px;font-weight:700;color:#86efac;}
+
+.empty-cat{display:none;}
+</style>
+</head>
+<body>
+<div id="topbar" class="topbar"></div>
+<div id="overlay" class="overlay"></div>
+
+<div class="shell">
+  <aside id="sidebar" class="sidebar"></aside>
+  <main class="main">
+
+    <div class="page-head">
+      <div class="page-crumb">🏆 Rewards <span>›</span> Redeem Points</div>
+      <h1>Redeem at Partner Stores</h1>
+      <p>Use your EcoPoints at supermarkets, pharmacies, restaurants and more across Jamaica</p>
+    </div>
+
+    <!-- Balance banner -->
+    <div class="pts-banner" id="pts-banner">
+      <div>
+        <div style="font-size:12px;opacity:.6;font-weight:600;text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px;">Your Balance</div>
+        <div class="pb-pts" id="pb-pts">—</div>
+        <div class="pb-label">EcoPoints available</div>
+      </div>
+      <div style="text-align:right;">
+        <div class="pb-tier" id="pb-tier">—</div>
+        <div style="font-size:12px;opacity:.55;margin-top:3px;">Current tier</div>
+        <a href="/rewards.html" class="btn btn-sm" style="margin-top:10px;background:rgba(255,255,255,.15);color:white;border:1px solid rgba(255,255,255,.25);display:inline-flex;">View all tiers →</a>
+      </div>
+    </div>
+
+    <!-- Category filter -->
+    <div class="cat-pills" id="cat-pills">
+      <button class="cat-pill active" data-cat="">🏪 All Partners</button>
+      <button class="cat-pill" data-cat="supermarket">🛒 Supermarkets</button>
+      <button class="cat-pill" data-cat="pharmacy">💊 Pharmacy</button>
+      <button class="cat-pill" data-cat="dining">🍽️ Dining</button>
+      <button class="cat-pill" data-cat="fuel">⛽ Fuel</button>
+      <button class="cat-pill" data-cat="hardware">🔧 Hardware</button>
+      <button class="cat-pill" data-cat="solar">☀️ Solar/Energy</button>
+    </div>
+
+    <!-- Search -->
+    <div class="form-group" style="max-width:340px;margin-bottom:20px;">
+      <input type="text" id="search" class="input" placeholder="🔍 Search stores…" oninput="renderPartners()">
+    </div>
+
+    <!-- Partners grid -->
+    <div class="partner-grid" id="partner-grid">
+      <div class="empty" style="grid-column:1/-1;">
+        <div class="empty-ico">🔄</div><h3>Loading partners…</h3>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Redeem modal -->
+<div class="modal-bg hidden" id="modal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h3 id="modal-title">Redeem</h3>
+        <p id="modal-sub" style="font-size:13px;color:var(--gray500);margin-top:3px;"></p>
+      </div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="modal-err" class="alert alert-err hidden"></div>
+      <div id="modal-ok"  class="alert alert-ok  hidden"></div>
+      <div id="modal-content"></div>
+    </div>
+    <div class="modal-foot" id="modal-foot"></div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+<script>
+if(!Auth.check()) throw 0;
+buildShell(); initSidebar("stores");
+
+let allPartners=[], userPoints=0, activeCat="";
+
+async function load(){
+  try{
+    const [partners, me] = await Promise.all([API.get("/partners"), API.get("/me")]);
+    allPartners = partners;
+    userPoints  = me.points||0;
+
+    // Banner
+    document.getElementById("pb-pts").textContent  = fmtPts(userPoints);
+    document.getElementById("pb-tier").textContent = getTier(userPoints).name;
+
+    renderPartners();
+  }catch(e){ Toast.err("Failed to load: "+e.message); }
+}
+
+function renderPartners(){
+  const q   = document.getElementById("search").value.toLowerCase();
+  const data = allPartners.filter(p=>{
+    const catOk = !activeCat || p.category===activeCat;
+    const qOk   = !q || p.name.toLowerCase().includes(q) || p.city.toLowerCase().includes(q) || p.tagline.toLowerCase().includes(q);
+    return catOk && qOk;
+  });
+
+  const grid = document.getElementById("partner-grid");
+  if(!data.length){
+    grid.innerHTML=`<div class="empty" style="grid-column:1/-1;">
+      <div class="empty-ico">🔍</div><h3>No partners found</h3>
+      <p>Try a different category or search term</p></div>`;
+    return;
+  }
+
+  grid.innerHTML = data.map(p=>{
+    const cat  = CAT_CONFIG[p.category]||{icon:"🏪",label:p.category,color:"#64748b",bg:"#f8fafc"};
+    const canAfford = userPoints >= Math.min(...p.perks.map(pk=>pk.points));
+    return `
+    <div class="partner-card">
+      <div style="height:5px;background:${p.color};"></div>
+      <div class="pc-top">
+        <div class="pc-logo" style="background:${p.color};">
+          ${p.name.split(" ").slice(0,2).map(w=>w[0]).join("")}
+        </div>
+        <div class="pc-info">
+          <div class="pc-name">${p.name}</div>
+          <div class="pc-tag">${p.tagline}</div>
+          <div class="pc-cat" style="background:${cat.bg};color:${cat.color};">
+            ${cat.icon} ${cat.label}
+          </div>
+        </div>
+      </div>
+
+      <div class="pc-addr">
+        <span>📍</span>
+        <span>${p.address}, ${p.city}</span>
+      </div>
+
+      <div class="pc-hours">🕐 ${p.hours}</div>
+
+      ${p.locations.length>1?`
+      <div class="pc-locs">
+        ${p.locations.slice(0,4).map(l=>`<span class="loc-chip">📍 ${l}</span>`).join("")}
+        ${p.locations.length>4?`<span class="loc-chip">+${p.locations.length-4} more</span>`:""}
+      </div>`:""}
+
+      <div class="pc-divider"></div>
+
+      <div class="pc-perks">
+        <div class="pc-perk-title">🎁 Available rewards</div>
+        ${p.perks.map((pk,i)=>{
+          const affordable = userPoints >= pk.points;
+          return `<div class="perk-item" style="opacity:${affordable?1:.55};">
+            <div class="perk-text">${pk.reward}</div>
+            <div class="perk-pts" style="color:${affordable?"var(--g700)":"var(--gray400)"};border-color:${affordable?"var(--g200)":"var(--gray200)"};">${fmtPts(pk.points)} pts</div>
+          </div>`;
+        }).join("")}
+      </div>
+
+      <div class="pc-foot">
+        <button onclick="openModal(${p.id})"
+          class="btn ${canAfford?"btn-primary":"btn-secondary"} btn-sm"
+          style="flex:1;justify-content:center;">
+          ${canAfford?"🎁 Redeem Points":"🔒 Earn More Points"}
+        </button>
+        ${p.phone?`<a href="tel:${p.phone}" class="btn btn-secondary btn-sm" title="Call ${p.name}">📞</a>`:""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+// Category pills
+document.querySelectorAll(".cat-pill").forEach(b=>b.addEventListener("click",()=>{
+  activeCat=b.dataset.cat;
+  document.querySelectorAll(".cat-pill").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");
+  renderPartners();
+}));
+
+// ── Redeem modal ──────────────────────────────────────────────────────────
+let modalPartner=null;
+function openModal(id){
+  modalPartner=allPartners.find(p=>p.id===id);
+  if(!modalPartner)return;
+  const cat=CAT_CONFIG[modalPartner.category]||{icon:"🏪"};
+
+  document.getElementById("modal-title").textContent=`${cat.icon} Redeem at ${modalPartner.name}`;
+  document.getElementById("modal-sub").textContent=`${modalPartner.address}, ${modalPartner.city}`;
+  document.getElementById("modal-err").classList.add("hidden");
+  document.getElementById("modal-ok").classList.add("hidden");
+
+  document.getElementById("modal-content").innerHTML=`
+    <div style="background:var(--g50);border:1px solid var(--g100);border-radius:10px;padding:12px 16px;margin-bottom:16px;">
+      <div style="font-size:12px;color:var(--g600);font-weight:600;">Your current balance</div>
+      <div style="font-size:28px;font-weight:800;color:var(--g900);">${fmtPts(userPoints)} <span style="font-size:14px;font-weight:500;color:var(--gray500);">EcoPoints</span></div>
+    </div>
+    <div style="font-size:13px;font-weight:700;color:var(--gray700);margin-bottom:10px;">Choose a reward:</div>
+    ${modalPartner.perks.map((pk,i)=>{
+      const can=userPoints>=pk.points;
+      return `<label style="display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:10px;border:1.5px solid ${can?"var(--g200)":"var(--gray100)"};background:${can?"var(--g50)":"var(--gray50)"};cursor:${can?"pointer":"default"};margin-bottom:8px;opacity:${can?1:.5};">
+        <input type="radio" name="perk" value="${i}" ${!can?"disabled":""} style="width:16px;height:16px;accent-color:var(--g600);">
+        <div style="flex:1;">
+          <div style="font-size:14px;font-weight:600;color:${can?"var(--gray900)":"var(--gray500)"};">${pk.reward}</div>
+          <div style="font-size:12px;color:${can?"var(--g600)":"var(--gray400)"};margin-top:2px;">${fmtPts(pk.points)} pts required${can?" · ✓ You can afford this":""}</div>
+        </div>
+      </label>`;
+    }).join("")}
+    <p style="font-size:12px;color:var(--gray400);margin-top:12px;line-height:1.5;">
+      After redeeming you will receive a unique voucher code. Present it at any ${modalPartner.name} location.
+    </p>`;
+
+  document.getElementById("modal-foot").innerHTML=`
+    <button class="btn btn-secondary btn-sm" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary btn-sm" style="flex:1;justify-content:center;" id="confirm-btn" onclick="confirmRedeem()">
+      🎁 Confirm Redemption
+    </button>`;
+
+  document.getElementById("modal").classList.remove("hidden");
+}
+
+function closeModal(){
+  document.getElementById("modal").classList.add("hidden");
+  modalPartner=null;
+}
+
+async function confirmRedeem(){
+  const sel=document.querySelector('input[name="perk"]:checked');
+  if(!sel){ Toast.err("Please select a reward first"); return; }
+
+  const btn=document.getElementById("confirm-btn");
+  btn.innerHTML='<span class="spin"></span> Redeeming…';btn.disabled=true;
+  document.getElementById("modal-err").classList.add("hidden");
+
+  try{
+    const d=await API.post(`/partners/${modalPartner.id}/redeem`,{perk_index:parseInt(sel.value)});
+    userPoints=d.points_remaining;
+
+    // Update UI
+    document.getElementById("pb-pts").textContent=fmtPts(userPoints);
+    document.getElementById("pb-tier").textContent=getTier(userPoints).name;
+    document.getElementById("user-pt").textContent=`${fmtPts(userPoints)} pts`;
+    const stored=Auth.user();if(stored){stored.points=userPoints;Auth.save(Auth.token(),stored);}
+
+    document.getElementById("modal-ok").textContent=`✅ ${d.message}`;
+    document.getElementById("modal-ok").classList.remove("hidden");
+
+    document.getElementById("modal-foot").innerHTML=`
+      <div style="width:100%;">
+        <div style="background:linear-gradient(135deg,#052e16,#065f46);border-radius:12px;padding:16px 18px;color:white;text-align:center;">
+          <div style="font-size:12px;opacity:.7;font-weight:600;letter-spacing:.1em;text-transform:uppercase;">Your Voucher Code</div>
+          <div style="font-size:22px;font-weight:900;letter-spacing:.12em;margin:8px 0;font-family:monospace;">${d.voucher_code}</div>
+          <div style="font-size:12px;opacity:.6;">Show this at ${modalPartner.name} to claim your reward</div>
+        </div>
+        <button class="btn btn-secondary btn-full mt12" onclick="closeModal();renderPartners();" style="margin-top:10px;">Done</button>
+      </div>`;
+
+    Toast.ok(`🎁 Redeemed! ${d.points_spent} pts spent — voucher: ${d.voucher_code}`);
+    renderPartners();
+  }catch(e){
+    const errEl=document.getElementById("modal-err");
+    errEl.textContent="❌ "+e.message;
+    errEl.classList.remove("hidden");
+    errEl.scrollIntoView({behavior:"smooth",block:"nearest"});
+  } finally {
+    const b=document.getElementById("confirm-btn");
+    if(b){b.innerHTML="🎁 Confirm Redemption";b.disabled=false;}
+  }
+}
+
+// Close on background click
+document.getElementById("modal").addEventListener("click",e=>{
+  if(e.target===document.getElementById("modal"))closeModal();
+});
+
+load();
+</script>
+</body>
+</html>

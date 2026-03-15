@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign Up – EcoGen</title><link rel="stylesheet" href="/style.css"></head>
+<body><div class="auth-wrap"><div class="auth-box">
+<div class="auth-logo">
+  <div class="logo-big">🌿</div>
+  <div style="display:flex;align-items:center;justify-content:center;gap:6px;margin-bottom:8px;">
+    <span style="font-size:11px;font-weight:800;letter-spacing:.2em;color:var(--g500);text-transform:uppercase;">Plast0-Nd</span>
+    <span style="width:4px;height:4px;border-radius:50%;background:var(--g400);display:inline-block;"></span>
+    <span style="font-size:14px;font-weight:900;color:var(--g900);letter-spacing:-.03em;">EcoGen</span>
+  </div>
+  <h1>Join EcoGen</h1><p>Start making a difference today</p>
+</div>
+<div class="card"><div class="card-body">
+<div id="err" class="alert alert-err hidden"></div>
+<form id="form">
+  <div class="form-group"><label class="label">Full name</label><input id="name" type="text" class="input" placeholder="Jane Smith" required></div>
+  <div class="form-group"><label class="label">Email</label><input id="email" type="email" class="input" placeholder="you@example.com" required></div>
+  <div class="form-group"><label class="label">Password</label><input id="pwd" type="password" class="input" placeholder="Min. 6 characters" minlength="6" required></div>
+  <button type="submit" class="btn btn-primary btn-full mt16" id="btn">Create account</button>
+</form></div></div>
+<div class="auth-alt">Already have an account? <a href="/login.html">Sign in</a></div>
+</div></div>
+<script src="/app.js"></script>
+<script>
+if(Auth.token()) location.href="/dashboard.html";
+document.getElementById("form").onsubmit=async e=>{
+  e.preventDefault();const btn=document.getElementById("btn"),err=document.getElementById("err");
+  err.classList.add("hidden");btn.innerHTML='<span class="spin"></span> Creating…';btn.disabled=true;
+  try{const d=await API.post("/register",{name:document.getElementById("name").value.trim(),email:document.getElementById("email").value.trim(),password:document.getElementById("pwd").value});Auth.save(d.token,d.user);location.href="/dashboard.html";}
+  catch(e2){err.textContent=e2.message;err.classList.remove("hidden");btn.innerHTML="Create account";btn.disabled=false;}
+};
+</script></body></html>

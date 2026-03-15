@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Reports – EcoGen</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<div id="topbar" class="topbar"></div><div id="overlay" class="overlay"></div>
+<div class="shell"><aside id="sidebar" class="sidebar"></aside>
+<main class="main">
+  <div class="page-head flex between items-center wrap gap8">
+    <div><h1>My Reports</h1><p>Track plastic from your pickup to final outcome</p></div>
+    <a href="/report.html" class="btn btn-primary btn-sm">+ New Report</a>
+  </div>
+  <div class="cat-pills" id="filters">
+    <button class="cat-pill active" data-s="">📋 All</button>
+    <button class="cat-pill" data-s="pending">⏳ Pending</button>
+    <button class="cat-pill" data-s="scheduled">📅 Scheduled</button>
+    <button class="cat-pill" data-s="collected">✅ Collected</button>
+    <button class="cat-pill" data-s="processing">⚙️ Processing</button>
+    <button class="cat-pill" data-s="recycled">♻️ Recycled</button>
+    <button class="cat-pill" data-s="energy">⚡ Energy</button>
+    <button class="cat-pill" data-s="solar">☀️ Solar</button>
+  </div>
+  <div id="list"></div>
+</main></div>
+<script src="/app.js"></script>
+<script>
+if(!Auth.check())throw 0;
+buildShell();initSidebar("track");
+let all=[],cur="";
+async function load(){
+  try{all=await API.get("/reports");render();}
+  catch(e){Toast.err("Load failed: "+e.message);}
+}
+function render(){
+  const data=cur?all.filter(r=>r.status===cur):all;
+  const el=document.getElementById("list");
+  if(!data.length){
+    el.innerHTML=`<div class="empty"><div class="empty-ico">📦</div>
+      <h3>No reports${cur?` with status "${cur}"`:" yet"}</h3>
+      <p>${cur?"Try another filter":"Submit your first waste report to get started"}</p>
+      ${!cur?'<a href="/report.html" class="btn btn-primary btn-sm">Report waste now</a>':""}</div>`;
+    return;
+  }
+  el.innerHTML=data.map(r=>`
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-body">
+        <div style="display:flex;gap:14px;align-items:flex-start;">
+          ${r.photo_path
+            ?`<img src="${r.photo_path}" style="width:70px;height:70px;border-radius:11px;object-fit:cover;flex-shrink:0;">`
+            :`<div style="width:70px;height:70px;border-radius:11px;background:var(--g50);display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0;border:1px solid var(--g200);">📦</div>`}
+          <div style="flex:1;min-width:0;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:5px;">
+              <div style="font-size:16px;font-weight:700;color:var(--gray900);">${r.title}</div>
+              ${STATUS.badge(r.status)}
+            </div>
+            <div style="font-size:13px;color:var(--gray500);">${PLASTICS[r.plastic_type]||r.plastic_type} · <strong style="color:var(--gray700);">${r.quantity}kg</strong>${r.pickup_requested?" · 🚚 Pickup requested":""}</div>
+            <div style="font-size:12px;color:var(--gray400);margin-top:3px;">📍 ${r.address||"Location set"} · ${fmtDate(r.created_at)}</div>
+            ${r.points_awarded?`<div style="font-size:12.5px;color:var(--a600);font-weight:700;margin-top:4px;display:flex;align-items:center;gap:5px;"><span style="background:var(--a50);border:1px solid var(--a300);padding:2px 8px;border-radius:99px;">⭐ +${r.points_awarded} pts</span></div>`:""}
+          </div>
+        </div>
+        ${STATUS.stepper(r.status)}
+      </div>
+    </div>`).join("");
+}
+document.querySelectorAll(".cat-pill").forEach(b=>b.addEventListener("click",()=>{
+  cur=b.dataset.s;
+  document.querySelectorAll(".cat-pill").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active");render();
+}));
+document.addEventListener("eco:status",load);
+load();
+</script>
+</body></html>

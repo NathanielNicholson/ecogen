@@ -1,0 +1,5 @@
+node_modules/
+ecocycle.db
+.env
+public/uploads/
+*.log
